@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="StudentBuilder-IN: creator profile, temporary document sharing, and a guest resume builder for students.">
+  <title>StudentBuilder-IN</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <button class="brand" type="button" data-go-hall aria-label="StudentBuilder-IN, back to hall">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>StudentBuilder-IN</span>
+    </button>
+    <nav class="topnav" aria-label="Main options">
+      <button type="button" data-open-room="profile">Creator's Profile</button>
+      <button type="button" data-open-room="sharing">Temporary Document Sharing</button>
+      <button type="button" data-open-room="resume">Resume Builder</button>
+      <button type="button" data-open-room="about">About</button>
+      <button type="button" data-open-room="rules">Rules</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ============ MOTION HALL ============ -->
+    <section id="hall" class="hall" aria-labelledby="hall-title">
+      <canvas id="particles" class="particles" aria-hidden="true"></canvas>
+      <div class="beams" aria-hidden="true"></div>
+      <div class="floor" aria-hidden="true"></div>
+
+      <div class="hall-copy">
+        <p class="eyebrow">A motion lobby for students</p>
+        <h1 id="hall-title">Choose a portal</h1>
+        <p class="hall-sub">Drag the hall, use Look left / right, or tap a portal. This is a motion-style web lobby — not headset VR.</p>
+      </div>
+
+      <div id="portal-stage" class="portal-stage" aria-label="Portals. Drag sideways to look around.">
+        <div id="portal-arc" class="portal-arc">
+          <button type="button" class="portal" data-open-room="profile" style="--i:-2">
+            <span class="portal-ring" aria-hidden="true"></span>
+            <span class="portal-kicker">Portal 1</span>
+            <span class="portal-name">Creator's Profile</span>
+            <span class="portal-desc">Who built and provides this website</span>
+          </button>
+          <button type="button" class="portal" data-open-room="sharing" style="--i:-1">
+            <span class="portal-ring" aria-hidden="true"></span>
+            <span class="portal-kicker">Portal 2</span>
+            <span class="portal-name">Temporary Document Sharing</span>
+            <span class="portal-desc">Share a note or file with an 8-character code</span>
+          </button>
+          <button type="button" class="portal portal-main" data-open-room="resume" style="--i:0">
+            <span class="portal-ring" aria-hidden="true"></span>
+            <span class="portal-kicker">Portal 3</span>
+            <span class="portal-name">Resume Builder</span>
+            <span class="portal-desc">Guest friendly, guided, honest templates</span>
+          </button>
+          <button type="button" class="portal" data-open-room="about" style="--i:1">
+            <span class="portal-ring" aria-hidden="true"></span>
+            <span class="portal-kicker">Portal 4</span>
+            <span class="portal-name">About</span>
+            <span class="portal-desc">Purpose, who it is for, how it works</span>
+          </button>
+          <button type="button" class="portal" data-open-room="rules" style="--i:2">
+            <span class="portal-ring" aria-hidden="true"></span>
+            <span class="portal-kicker">Portal 5</span>
+            <span class="portal-name">Rules</span>
+            <span class="portal-desc">Terms, limits, privacy, report &amp; appeal</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hall-controls" aria-label="Hall controls">
+        <button type="button" id="look-left">← Look left</button>
+        <button type="button" id="look-right">Look right →</button>
+        <button type="button" id="motion-toggle" aria-pressed="true">Motion: On</button>
+        <button type="button" id="orientation-btn">Use device tilt</button>
+      </div>
+      <p id="motion-note" class="motion-note" role="status"></p>
+    </section>
+
+    <!-- ============ BOTTOM DASHBOARD ============ -->
+    <section class="dashboard" aria-label="Dashboard">
+      <div class="dash-card">
+        <h2>Account</h2>
+        <p id="auth-status">Checking sign-in…</p>
+        <div class="row">
+          <button type="button" id="login-btn" class="btn btn-primary">Sign in with Google</button>
+          <button type="button" id="logout-btn" class="btn" hidden>Sign out</button>
+        </div>
+        <p class="hint">Google sign-in is only for uploading and managing your own shares. Opening a code and building a resume need no login.</p>
+      </div>
+      <div class="dash-card">
+        <h2>Service limits</h2>
+        <p id="limits-status">Checking limits…</p>
+        <ul class="limit-list">
+          <li>Sharing: <span id="limit-sharing">—</span></li>
+          <li>Resume checks: <span id="limit-resume">—</span></li>
+          <li>Storage: <span id="limit-storage">—</span></li>
+        </ul>
+        <p class="hint">At 80% we warn. At the 90% safe limit, new uploads or new resume checks close — existing downloads, the profile, and resume editing/downloading stay open.</p>
+      </div>
+      <div class="dash-card">
+        <h2>Quick open</h2>
+        <label for="dash-code">Share code (XXXX-XXXX)</label>
+        <div class="row">
+          <input id="dash-code" inputmode="text" autocomplete="off" maxlength="9" placeholder="ABCD-1234" aria-describedby="dash-code-hint">
+          <button type="button" id="dash-open" class="btn btn-primary">Open</button>
+        </div>
+        <p id="dash-code-hint" class="hint">No login needed to open or download with a code.</p>
+      </div>
+    </section>
+
+    <p id="global-status" class="global-status" role="status" aria-live="polite"></p>
+
+    <!-- ============ CREATOR PROFILE (3 screens) ============ -->
+    <section id="room-profile" class="room" hidden aria-labelledby="profile-title">
+      <div class="room-head">
+        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <div>
+          <h2 id="profile-title">Creator's Profile</h2>
+          <p class="room-sub">This is the personal profile of the website's creator/provider — the one person who built this site. It is not a profile of every visitor.</p>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Creator profile screens">
+        <button role="tab" id="tab-profile-0" aria-controls="panel-profile-0" aria-selected="true" data-tab-group="profile" data-tab-index="0">Overview</button>
+        <button role="tab" id="tab-profile-1" aria-controls="panel-profile-1" aria-selected="false" tabindex="-1" data-tab-group="profile" data-tab-index="1">Skills</button>
+        <button role="tab" id="tab-profile-2" aria-controls="panel-profile-2" aria-selected="false" tabindex="-1" data-tab-group="profile" data-tab-index="2">Projects</button>
+      </div>
+
+      <div role="tabpanel" id="panel-profile-0" aria-labelledby="tab-profile-0" data-panel-group="profile">
+        <div class="profile-hero">
+          <div class="avatar" aria-hidden="true">SB</div>
+          <div>
+            <h3>Website creator &amp; provider</h3>
+            <p>BTech third-year student in Tamil Nadu, India, building practical tools for students — starting with this site for temporary document sharing and honest resume building.</p>
+            <p class="hint">For privacy, this public profile does not list a personal name, email, college, or phone number. Use Report &amp; Appeal in Rules to contact the site.</p>
+          </div>
+        </div>
+      </div>
+      <div role="tabpanel" id="panel-profile-1" aria-labelledby="tab-profile-1" data-panel-group="profile" hidden>
+        <h3>Skills</h3>
+        <ul class="chip-list">
+          <li>Prompting</li><li>Communication</li><li>MS Office</li>
+        </ul>
+        <p>Directing AI tools clearly, explaining ideas in simple words, testing results, and preparing documents and presentations with MS Office.</p>
+      </div>
+      <div role="tabpanel" id="panel-profile-2" aria-labelledby="tab-profile-2" data-panel-group="profile" hidden>
+        <h3>Projects</h3>
+        <p>Project builds <strong>built with AI assistance</strong> — directed, tested, and learned from by the creator. They are labelled honestly as AI-assisted work, not solo hand-coded products.</p>
+        <ul>
+          <li><strong>StudentBuilder-IN</strong> — this website: temporary sharing with expiring codes and a guest resume builder.</li>
+          <li><strong>Student tool builds</strong> — small experiments for class and study workflows, built to learn by doing.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ SHARING (3 screens) ============ -->
+    <section id="room-sharing" class="room" hidden aria-labelledby="sharing-title">
+      <div class="room-head">
+        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <div>
+          <h2 id="sharing-title">Temporary Document Sharing</h2>
+          <p class="room-sub">Share a text note or one file (max 100 MB) with an 8-character code like <strong>ABCD-1234</strong>. It expires automatically — 30 minutes to 3 days. Max 5 active shares and 300 MB total active file storage per Google user.</p>
+        </div>
+      </div>
+      <p id="sharing-closed-note" class="alert" hidden></p>
+      <div class="tabs" role="tablist" aria-label="Sharing screens">
+        <button role="tab" id="tab-sharing-0" aria-controls="panel-sharing-0" aria-selected="true" data-tab-group="sharing" data-tab-index="0">Upload &amp; Share</button>
+        <button role="tab" id="tab-sharing-1" aria-controls="panel-sharing-1" aria-selected="false" tabindex="-1" data-tab-group="sharing" data-tab-index="1">Open &amp; Download</button>
+        <button role="tab" id="tab-sharing-2" aria-controls="panel-sharing-2" aria-selected="false" tabindex="-1" data-tab-group="sharing" data-tab-index="2">My Uploads</button>
+      </div>
+
+      <div role="tabpanel" id="panel-sharing-0" aria-labelledby="tab-sharing-0" data-panel-group="sharing">
+        <div id="upload-login-gate" class="gate">
+          <p><strong>Sign in with Google to upload.</strong> Login is only for uploading, editing, deleting, and managing your shares. Receivers never need a login.</p>
+          <button type="button" class="btn btn-primary" data-login>Sign in with Google</button>
+        </div>
+        <form id="upload-form" novalidate>
+          <fieldset>
+            <legend>What are you sharing?</legend>
+            <label class="radio-card"><input type="radio" name="share-kind" value="text" checked> Text note</label>
+            <label class="radio-card"><input type="radio" name="share-kind" value="file"> File (max 100 MB)</label>
+          </fieldset>
+
+          <label for="share-title">Title</label>
+          <input id="share-title" maxlength="120" placeholder="Example: Class notes — Unit 3" autocomplete="off">
+          <p class="hint">Example only. Use a clear title the receiver will recognise.</p>
+
+          <div id="share-text-wrap">
+            <label for="share-text">Text note</label>
+            <textarea id="share-text" rows="6" maxlength="20000" placeholder="Write the note here…"></textarea>
+          </div>
+
+          <div id="share-file-wrap" hidden>
+            <label for="share-file">File</label>
+            <input id="share-file" type="file">
+            <p class="hint">Allowed: common documents, images, audio, video, text, data files, and ZIP. Blocked: executable, script, installer, and active-web files (for example .exe, .bat, .sh, .msi, .apk, .html, .js). Max 100 MB per file for everyone — there is no large-file tier and no cloud compression.</p>
+            <p id="share-file-info" class="hint" role="status"></p>
+          </div>
+
+          <fieldset>
+            <legend>Expires after</legend>
+            <div class="preset-row" role="group" aria-label="Expiry presets">
+              <button type="button" class="chip" data-expiry-preset="1800">30 min</button>
+              <button type="button" class="chip" data-expiry-preset="3600">1 hour</button>
+              <button type="button" class="chip" data-expiry-preset="86400">1 day</button>
+              <button type="button" class="chip" data-expiry-preset="172800">2 days</button>
+              <button type="button" class="chip" data-expiry-preset="259200">3 days</button>
+            </div>
+            <div class="custom-expiry">
+              <span>Or custom:</span>
+              <label>Days <input id="exp-d" type="number" min="0" max="3" value="0" inputmode="numeric"></label>
+              <label>Hours <input id="exp-h" type="number" min="0" max="72" value="1" inputmode="numeric"></label>
+              <label>Minutes <input id="exp-m" type="number" min="0" max="4320" value="0" inputmode="numeric"></label>
+              <label>Seconds <input id="exp-s" type="number" min="0" max="259200" value="0" inputmode="numeric"></label>
+            </div>
+            <p class="hint">Total must be more than 0 and at most 3 days.</p>
+            <p id="expiry-preview" class="preview-line" role="status"></p>
+          </fieldset>
+
+          <div id="upload-progress-wrap" hidden>
+            <label for="upload-progress">Upload progress</label>
+            <progress id="upload-progress" max="100" value="0"></progress>
+            <span id="upload-progress-text">0%</span>
+          </div>
+
+          <button type="submit" id="upload-submit" class="btn btn-primary">Create share code</button>
+          <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="sender-result" class="result-card" hidden>
+          <h3>Your share is ready to send</h3>
+          <p>Give this code to the receiver. They open it in <strong>Open &amp; Download</strong> — no login needed for them.</p>
+          <p class="big-code" id="sender-code"></p>
+          <p id="sender-meta"></p>
+          <div class="row">
+            <button type="button" id="copy-code" class="btn btn-primary">Copy code</button>
+            <button type="button" id="goto-my-uploads" class="btn">Manage in My Uploads</button>
+          </div>
+          <p class="hint">You stay in control: edit or delete this share any time before it expires from My Uploads.</p>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-sharing-1" aria-labelledby="tab-sharing-1" data-panel-group="sharing" hidden>
+        <form id="open-form" novalidate>
+          <label for="open-code">Share code (XXXX-XXXX)</label>
+          <div class="row">
+            <input id="open-code" maxlength="9" placeholder="ABCD-1234" autocomplete="off" aria-describedby="open-hint">
+            <button type="submit" class="btn btn-primary">Open share</button>
+          </div>
+          <p id="open-hint" class="hint">8 characters, shown as XXXX-XXXX. You can type it with or without the dash. No login needed.</p>
+          <p id="open-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+        <div id="open-result" class="result-card" hidden>
+          <h3 id="open-title"></h3>
+          <p id="open-meta"></p>
+          <pre id="open-text" class="shared-text" hidden></pre>
+          <div class="row">
+            <button type="button" id="copy-shared-text" class="btn" hidden>Copy text</button>
+            <a id="open-download" class="btn btn-primary" href="#" rel="noopener" hidden>Download file</a>
+          </div>
+          <p class="hint">Download before the expiry time. After expiry the share is gone.</p>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-sharing-2" aria-labelledby="tab-sharing-2" data-panel-group="sharing" hidden>
+        <div id="mine-login-gate" class="gate">
+          <p><strong>Sign in with Google to see and manage your uploads.</strong></p>
+          <button type="button" class="btn btn-primary" data-login>Sign in with Google</button>
+        </div>
+        <div class="row">
+          <button type="button" id="refresh-mine" class="btn">Refresh my uploads</button>
+          <span id="mine-summary" class="hint" role="status"></span>
+        </div>
+        <p id="mine-status" class="status" role="status" aria-live="polite"></p>
+        <ul id="mine-list" class="mine-list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ RESUME (3 screens) ============ -->
+    <section id="room-resume" class="room" hidden aria-labelledby="resume-title">
+      <div class="room-head">
+        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <div>
+          <h2 id="resume-title">Resume Builder</h2>
+          <p class="room-sub">Guest friendly — no login. Your resume data stays only in this browser session and is never sent to a server or AI. The optional photo is processed only in your browser. Checks are honest local heuristics; the server only counts how many checks are used (20 per day).</p>
+        </div>
+      </div>
+      <p id="resume-closed-note" class="alert" hidden></p>
+      <div class="tabs" role="tablist" aria-label="Resume screens">
+        <button role="tab" id="tab-resume-0" aria-controls="panel-resume-0" aria-selected="true" data-tab-group="resume" data-tab-index="0">1. Stage &amp; Template</button>
+        <button role="tab" id="tab-resume-1" aria-controls="panel-resume-1" aria-selected="false" tabindex="-1" data-tab-group="resume" data-tab-index="1">2. Fill Details</button>
+        <button role="tab" id="tab-resume-2" aria-controls="panel-resume-2" aria-selected="false" tabindex="-1" data-tab-group="resume" data-tab-index="2">3. Preview, Check &amp; Download</button>
+      </div>
+
+      <div role="tabpanel" id="panel-resume-0" aria-labelledby="tab-resume-0" data-panel-group="resume">
+        <fieldset>
+          <legend>Your stage</legend>
+          <label class="radio-card"><input type="radio" name="resume-stage" value="student" checked> Student — still studying, projects &amp; coursework first</label>
+          <label class="radio-card"><input type="radio" name="resume-stage" value="fresher"> Fresher — recently finished, internships &amp; projects first</label>
+          <label class="radio-card"><input type="radio" name="resume-stage" value="experienced"> Experienced — work history first, with results</label>
+        </fieldset>
+        <h3>Choose a template</h3>
+        <p class="hint">All templates are ATS-readable (plain headings, selectable text, no tables for layout). Recommended ones for your stage are marked.</p>
+        <div id="template-list" class="template-grid"></div>
+        <button type="button" class="btn btn-primary" data-resume-goto="1">Continue to Fill Details →</button>
+      </div>
+
+      <div role="tabpanel" id="panel-resume-1" aria-labelledby="tab-resume-1" data-panel-group="resume" hidden>
+        <p class="alert">Be honest: never invent experience, marks, or certificates. If something is missing, use the honest alternative suggested under that field — projects, coursework, self-learning, or volunteering all count when they are real.</p>
+        <form id="resume-form" novalidate>
+          <div class="field-grid">
+            <div>
+              <label for="r-name">Full name *</label>
+              <input id="r-name" autocomplete="name" placeholder="Example: Anitha Kumar">
+              <p class="hint">Example only. Write your real name exactly as in your certificates.</p>
+            </div>
+            <div>
+              <label for="r-role">Target role / headline</label>
+              <input id="r-role" placeholder="Example: Final-year CSE student — Web Development">
+              <p class="hint">One short line: your stage + the role you want. Do not claim a job title you have not held.</p>
+            </div>
+            <div>
+              <label for="r-email">Email *</label>
+              <input id="r-email" type="email" autocomplete="email" placeholder="Example: you@example.com">
+              <p class="hint">Example only. Use an email you actually check.</p>
+            </div>
+            <div>
+              <label for="r-phone">Phone</label>
+              <input id="r-phone" type="tel" autocomplete="tel" placeholder="Example: +91 98765 43210">
+              <p class="hint">Example only. Include country code if applying outside India.</p>
+            </div>
+            <div>
+              <label for="r-location">Location</label>
+              <input id="r-location" placeholder="Example: Madurai, Tamil Nadu">
+              <p class="hint">City and state are enough — never your full home address.</p>
+            </div>
+            <div>
+              <label for="r-links">Links (GitHub / LinkedIn / portfolio)</label>
+              <input id="r-links" placeholder="Example: github.com/yourname">
+              <p class="hint">Only links that open publicly and show your real work. Leave blank if none — blank is honest.</p>
+            </div>
+          </div>
+
+          <label for="r-summary">Summary</label>
+          <textarea id="r-summary" rows="3" placeholder="2–3 lines: who you are, your strongest real skills, what you are looking for."></textarea>
+          <p class="hint">Honest alternative: if you have no job experience, say so through strengths — “Third-year student with project experience in… seeking an internship to…”</p>
+
+          <label for="r-education">Education</label>
+          <textarea id="r-education" rows="3" placeholder="One entry per line. Example: BTech CSE, Your College, 2023–2027, CGPA 8.2"></textarea>
+          <p class="hint">Example format only. Add CGPA/percentage only if true and you are comfortable sharing it.</p>
+
+          <label for="r-skills">Skills (comma separated)</label>
+          <textarea id="r-skills" rows="2" placeholder="Example: HTML, CSS, JavaScript, MS Office, Communication"></textarea>
+          <p class="hint">List only skills you can explain in an interview. Prompting and communication are real skills — include them if true for you.</p>
+
+          <label for="r-projects">Projects</label>
+          <textarea id="r-projects" rows="4" placeholder="One project per line: Name — what it does, tools used, your role. If built with AI assistance, say so honestly."></textarea>
+          <p class="hint">Honest alternative to experience: class projects, small builds, and self-learning builds. Labelling AI-assisted work honestly builds trust.</p>
+
+          <label for="r-experience">Experience / Internships</label>
+          <textarea id="r-experience" rows="4" placeholder="One entry per line: Role, Organisation, Dates — what you did and the result."></textarea>
+          <p class="hint">If you have none yet, leave this blank and strengthen Projects instead. Never invent a company, role, or dates.</p>
+
+          <label for="r-achievements">Achievements &amp; Certifications</label>
+          <textarea id="r-achievements" rows="3" placeholder="One per line: name, issuer/event, year."></textarea>
+          <p class="hint">Only completed certificates and real achievements. “Pursuing” is fine if true; do not list planned ones as done.</p>
+
+          <label for="r-photo">Photo (optional, browser only)</label>
+          <input id="r-photo" type="file" accept="image/*">
+          <p class="hint">Resized and compressed in your browser with canvas. It is never sent to a backend or AI, and it is cleared with everything else after download/print. Many ATS systems prefer no photo — it is fully optional.</p>
+          <div class="row">
+            <img id="r-photo-preview" alt="Your resume photo preview" width="72" height="72" hidden>
+            <button type="button" id="r-photo-remove" class="btn" hidden>Remove photo</button>
+          </div>
+        </form>
+        <div class="row">
+          <button type="button" class="btn" data-resume-goto="0">← Stage &amp; Template</button>
+          <button type="button" class="btn btn-primary" data-resume-goto="2">Preview, Check &amp; Download →</button>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-resume-2" aria-labelledby="tab-resume-2" data-panel-group="resume" hidden>
+        <p id="check-counter" class="preview-line" role="status">Resume checks: 20 per day. The counter is checked when you run a check.</p>
+        <div class="row wrap">
+          <button type="button" id="run-check" class="btn btn-primary">Run local check</button>
+          <button type="button" id="auto-fix" class="btn">Auto-fix safe issues</button>
+          <button type="button" id="back-to-edit" class="btn">← Send back to edit</button>
+        </div>
+        <p class="hint">The check itself is a local heuristic in your browser (missing fields, weak lines, formatting) — not AI and not a server judgement. The backend only counts checks. Auto-fix only touches safe whitespace and capitalisation; it never invents content.</p>
+        <div id="check-results" aria-live="polite"></div>
+
+        <h3>Preview (ATS-readable, selectable text)</h3>
+        <article id="resume-preview" class="resume-preview template-classic" aria-label="Resume preview"></article>
+
+        <div class="alert">
+          <strong>Before you download:</strong> after Download HTML or Print / Save PDF, all resume fields, your photo, and this preview are cleared from the page. Keep the downloaded file safe — it cannot be recovered here.
+        </div>
+        <div class="row wrap">
+          <button type="button" id="download-html" class="btn btn-primary">Download HTML</button>
+          <button type="button" id="print-pdf" class="btn">Print / Save PDF</button>
+          <button type="button" id="clear-resume" class="btn btn-danger">Clear all now</button>
+        </div>
+        <p id="resume-status" class="status" role="status" aria-live="polite"></p>
+        <p class="hint">A random browser token is stored in localStorage only to count daily checks. No resume data is stored in localStorage.</p>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT (5 screens) ============ -->
+    <section id="room-about" class="room" hidden aria-labelledby="about-title">
+      <div class="room-head">
+        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <div><h2 id="about-title">About</h2></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="About screens">
+        <button role="tab" id="tab-about-0" aria-controls="panel-about-0" aria-selected="true" data-tab-group="about" data-tab-index="0">Purpose</button>
+        <button role="tab" id="tab-about-1" aria-controls="panel-about-1" aria-selected="false" tabindex="-1" data-tab-group="about" data-tab-index="1">Who It Is For</button>
+        <button role="tab" id="tab-about-2" aria-controls="panel-about-2" aria-selected="false" tabindex="-1" data-tab-group="about" data-tab-index="2">What to Mention</button>
+        <button role="tab" id="tab-about-3" aria-controls="panel-about-3" aria-selected="false" tabindex="-1" data-tab-group="about" data-tab-index="3">How It Works</button>
+        <button role="tab" id="tab-about-4" aria-controls="panel-about-4" aria-selected="false" tabindex="-1" data-tab-group="about" data-tab-index="4">Open Source</button>
+      </div>
+      <div role="tabpanel" id="panel-about-0" aria-labelledby="tab-about-0" data-panel-group="about">
+        <h3>Purpose</h3>
+        <p>StudentBuilder-IN gives students two simple, honest tools: temporary document sharing that expires by itself, and a guided resume builder that never invents experience. No heavy accounts, no permanent public links.</p>
+      </div>
+      <div role="tabpanel" id="panel-about-1" aria-labelledby="tab-about-1" data-panel-group="about" hidden>
+        <h3>Who It Is For</h3>
+        <p>Students, freshers, and early-career applicants — especially anyone sharing class documents for a short time, or writing a first resume and unsure what to put in each field.</p>
+      </div>
+      <div role="tabpanel" id="panel-about-2" aria-labelledby="tab-about-2" data-panel-group="about" hidden>
+        <h3>What to Mention</h3>
+        <ul>
+          <li>Sharing: a clear title, and give the receiver the XXXX-XXXX code plus the expiry time.</li>
+          <li>Resume: real education, real skills, real projects — and label AI-assisted work honestly.</li>
+          <li>Reports: the share code (XXXX-XXXX) and what is wrong, so it can be checked quickly.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="panel-about-3" aria-labelledby="tab-about-3" data-panel-group="about" hidden>
+        <h3>How It Works</h3>
+        <ol>
+          <li>Sign in with Google only to upload. Choose a note or file (max 100 MB) and an expiry from 30 minutes to 3 days.</li>
+          <li>You get an 8-character code (XXXX-XXXX). The receiver opens it with no login and downloads before expiry.</li>
+          <li>After expiry — or when you delete it — the share stops working.</li>
+          <li>Resume Builder needs no login: pick stage and template, fill guided fields, run the local check, download, and the page clears your data.</li>
+        </ol>
+      </div>
+      <div role="tabpanel" id="panel-about-4" aria-labelledby="tab-about-4" data-panel-group="about" hidden>
+        <h3>Open Source</h3>
+        <p>This site is built as a static frontend with a small backend API, using plain HTML, CSS, and JavaScript with no external trackers or CDN assets. The code is intended to be readable and learnable for other students.</p>
+      </div>
+    </section>
+
+    <!-- ============ RULES (5 screens) ============ -->
+    <section id="room-rules" class="room" hidden aria-labelledby="rules-title">
+      <div class="room-head">
+        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <div><h2 id="rules-title">Rules</h2></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Rules screens">
+        <button role="tab" id="tab-rules-0" aria-controls="panel-rules-0" aria-selected="true" data-tab-group="rules" data-tab-index="0">Terms</button>
+        <button role="tab" id="tab-rules-1" aria-controls="panel-rules-1" aria-selected="false" tabindex="-1" data-tab-group="rules" data-tab-index="1">Do Not Upload</button>
+        <button role="tab" id="tab-rules-2" aria-controls="panel-rules-2" aria-selected="false" tabindex="-1" data-tab-group="rules" data-tab-index="2">Limits</button>
+        <button role="tab" id="tab-rules-3" aria-controls="panel-rules-3" aria-selected="false" tabindex="-1" data-tab-group="rules" data-tab-index="3">Privacy &amp; Expiry</button>
+        <button role="tab" id="tab-rules-4" aria-controls="panel-rules-4" aria-selected="false" tabindex="-1" data-tab-group="rules" data-tab-index="4">Report &amp; Appeal</button>
+      </div>
+      <div role="tabpanel" id="panel-rules-0" aria-labelledby="tab-rules-0" data-panel-group="rules">
+        <h3>Terms</h3>
+        <ul>
+          <li>Use this site only for lawful, temporary sharing and your own resume.</li>
+          <li>Only upload content you have the right to share.</li>
+          <li>Anyone with the code can open the share until it expires — share codes only with the intended receiver.</li>
+          <li>Shares may be removed and accounts restricted if these rules are broken.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="panel-rules-1" aria-labelledby="tab-rules-1" data-panel-group="rules" hidden>
+        <h3>Do Not Upload</h3>
+        <ul>
+          <li>Executable, script, installer, or active-web files — they are blocked.</li>
+          <li>Malware, pirated content, or anything illegal.</li>
+          <li>Other people's private documents, passwords, OTPs, or identity documents.</li>
+          <li>Content that harasses, threatens, or impersonates someone.</li>
+        </ul>
+        <p>Allowed file types: common documents, images, audio, video, text, data files, and ZIP.</p>
+      </div>
+      <div role="tabpanel" id="panel-rules-2" aria-labelledby="tab-rules-2" data-panel-group="rules" hidden>
+        <h3>Limits</h3>
+        <ul>
+          <li>Per file: max <strong>100 MB</strong> for everyone. No large-file tier, no cloud compression.</li>
+          <li>Per Google user: max <strong>5 active shares</strong> and <strong>300 MB total active file storage</strong>.</li>
+          <li>Expiry: 30 minutes to 3 days maximum, then the share is gone.</li>
+          <li>Resume checks: 20 per day.</li>
+          <li>At 80% of a service limit we show a warning. At the 90% safe limit, new uploads close only — existing downloads, the creator profile, and resume editing/downloading stay open. Owner uploads management and reporting also remain available.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="panel-rules-3" aria-labelledby="tab-rules-3" data-panel-group="rules" hidden>
+        <h3>Privacy &amp; Expiry</h3>
+        <ul>
+          <li>Google sign-in is used only to manage your own shares; receivers need no account.</li>
+          <li>Shares expire automatically at the time you choose (max 3 days) and can be deleted earlier by you.</li>
+          <li>Resume data and photos stay in your browser session only and are cleared after download/print. Only a random token for counting daily checks is kept in localStorage.</li>
+          <li>Do not upload anything you would not want the code-holder to see.</li>
+        </ul>
+      </div>
+      <div role="tabpanel" id="panel-rules-4" aria-labelledby="tab-rules-4" data-panel-group="rules" hidden>
+        <h3>Report &amp; Appeal</h3>
+        <p>Report a share that breaks the rules, or appeal if your share or account was restricted. Include the share code (XXXX-XXXX) if you have it.</p>
+        <form id="report-form" novalidate>
+          <label for="report-type">Type</label>
+          <select id="report-type">
+            <option value="report">Report a share</option>
+            <option value="appeal">Appeal a restriction</option>
+          </select>
+          <label for="report-code">Share code (optional, XXXX-XXXX)</label>
+          <input id="report-code" maxlength="9" placeholder="ABCD-1234" autocomplete="off">
+          <label for="report-contact">Contact (optional)</label>
+          <input id="report-contact" maxlength="160" placeholder="Email or phone, only if you want a reply" autocomplete="off">
+          <label for="report-message">Message *</label>
+          <textarea id="report-message" rows="5" maxlength="4000" placeholder="What happened? Keep it clear and factual."></textarea>
+          <button type="submit" class="btn btn-primary">Send report / appeal</button>
+          <p id="report-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>StudentBuilder-IN — temporary sharing that expires, and resumes that stay honest.</p>
+    <div class="row">
+      <button type="button" data-open-room="about">About</button>
+      <button type="button" data-open-room="rules">Rules</button>
+      <button type="button" data-go-hall>Back to hall</button>
+    </div>
+  </footer>
+</body>
+</html>
