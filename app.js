@@ -197,15 +197,9 @@ function updateCheckAvailability() {
 /* ---------- Rooms & tabs ---------- */
 const ROOMS = ["profile", "sharing", "resume", "about", "rules"];
 function showRoom(name, focusTab) {
-  ROOMS.forEach((r) => { $("#room-" + r).hidden = r !== name; });
-  $("#hall").hidden = !!name;
-  if (name) {
+  if (name && ROOMS.includes(name)) {
     const room = $("#room-" + name);
-    room.classList.remove("room-enter"); void room.offsetWidth; room.classList.add("room-enter");
-    if (focusTab !== false) {
-      const tab = $('.tabs [aria-selected="true"]', room);
-      if (tab) tab.focus({ preventScroll: true });
-    }
+    room.classList.add("in-view");
     room.scrollIntoView({ behavior: state.motion ? "smooth" : "auto", block: "start" });
     try { history.replaceState(null, "", "#" + name); } catch (e) { /* file preview */ }
   } else {
@@ -213,12 +207,7 @@ function showRoom(name, focusTab) {
     window.scrollTo({ top: 0, behavior: state.motion ? "smooth" : "auto" });
   }
 }
-function openRoomWithZoom(name, portalEl) {
-  if (state.motion && portalEl && !$("#hall").hidden) {
-    portalEl.classList.add("zooming");
-    setTimeout(() => { portalEl.classList.remove("zooming"); showRoom(name); }, 340);
-  } else showRoom(name);
-}
+function openRoomWithZoom(name) { showRoom(name, false); }
 function selectTab(group, index, focus) {
   const tabs = $$('[data-tab-group="' + group + '"]');
   const panels = $$('[data-panel-group="' + group + '"]');
@@ -232,19 +221,15 @@ function selectTab(group, index, focus) {
   if (group === "sharing" && index === 2 && state.authenticated) loadMine();
 }
 
-/* ---------- Motion hall ---------- */
-function setLook(deg) {
-  state.look = Math.max(-26, Math.min(26, deg));
-  document.documentElement.style.setProperty("--look", state.look + "deg");
-}
+/* ---------- Motion ---------- */
 function setMotion(on, announce) {
   state.motion = !!on;
   document.body.classList.toggle("motion-on", state.motion);
   const btn = $("#motion-toggle");
   btn.setAttribute("aria-pressed", state.motion ? "true" : "false");
   btn.textContent = "Motion: " + (state.motion ? "On" : "Off");
-  if (!state.motion) setLook(0);
-  if (announce) setText($("#motion-note"), state.motion ? "Motion on. Drag the hall or use Look left / right." : "Motion off. Portals stay still; everything still works.");
+  if (!state.motion) $$(".reveal").forEach((el) => el.classList.add("in-view"));
+  if (announce) setText($("#motion-note"), state.motion ? "Motion on. Scroll to see sections animate in." : "Motion off. Everything stays still and still works.");
   startParticles();
 }
 let particleRaf = null;
@@ -271,52 +256,100 @@ function startParticles() {
       ctx.fillStyle = "rgba(160,225,255,.75)";
       ctx.fill();
     });
-    if (state.motion && !$("#hall").hidden) particleRaf = requestAnimationFrame(draw);
+    if (state.motion) particleRaf = requestAnimationFrame(draw);
   };
   if (particleRaf) cancelAnimationFrame(particleRaf);
   draw();
 }
-function initHall() {
-  const stage = $("#portal-stage");
-  let dragging = false, startX = 0, startLook = 0, moved = 0;
-  stage.addEventListener("pointerdown", (e) => {
-    if (!state.motion) return;
-    dragging = true; moved = 0; startX = e.clientX; startLook = state.look;
-  });
-  stage.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    moved = Math.max(moved, Math.abs(e.clientX - startX));
-    setLook(startLook + (e.clientX - startX) / 9);
-  });
-  const end = () => { dragging = false; };
-  stage.addEventListener("pointerup", end);
-  stage.addEventListener("pointercancel", end);
-  stage.addEventListener("click", (e) => {
-    if (moved > 10) { e.preventDefault(); e.stopPropagation(); moved = 0; }
-  }, true);
-
-  $("#look-left").addEventListener("click", () => { if (state.motion) setLook(state.look - 9); });
-  $("#look-right").addEventListener("click", () => { if (state.motion) setLook(state.look + 9); });
+let typeTimer = null;
+function initMotion() {
   $("#motion-toggle").addEventListener("click", () => setMotion(!state.motion, true));
-  $("#orientation-btn").addEventListener("click", async () => {
-    try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        const result = await DeviceOrientationEvent.requestPermission();
-        if (result !== "granted") { setText($("#motion-note"), "Device tilt permission was not granted. Drag and Look buttons still work."); return; }
-      }
-      if (typeof DeviceOrientationEvent === "undefined") {
-        setText($("#motion-note"), "Device tilt is not available on this device/browser. Drag and Look buttons still work.");
-        return;
-      }
-      setMotion(true, false);
-      window.addEventListener("deviceorientation", (e) => {
-        if (state.motion && typeof e.gamma === "number") setLook(e.gamma * 0.55);
+
+  /* Reveal on scroll, staggered within each section */
+  const revealEls = $$(".reveal");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) { en.target.classList.add("in-view"); io.unobserve(en.target); }
       });
-      setText($("#motion-note"), "Device tilt on — tilt your phone gently to look left and right.");
-    } catch (err) {
-      setText($("#motion-note"), "Device tilt could not be started. Drag and Look buttons still work.");
-    }
-  });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    revealEls.forEach((el, i) => { el.style.setProperty("--d", (i % 4) * 90 + "ms"); io.observe(el); });
+  } else revealEls.forEach((el) => el.classList.add("in-view"));
+
+  /* Animated counters */
+  const counters = $$("[data-count]");
+  const runCounter = (el) => {
+    const target = Number(el.dataset.count) || 0;
+    if (!state.motion) { el.textContent = target; return; }
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / 1100);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  if ("IntersectionObserver" in window) {
+    const cio = new IntersectionObserver((es) => es.forEach((en) => {
+      if (en.isIntersecting) { runCounter(en.target); cio.unobserve(en.target); }
+    }), { threshold: 0.5 });
+    counters.forEach((el) => cio.observe(el));
+  } else counters.forEach(runCounter);
+
+  /* Typewriter */
+  const words = ["Temporary document sharing", "Honest, ATS-readable resumes", "Codes that expire by themselves", "Built by a student, for students"];
+  const tw = $("#typewriter");
+  let wi = 0, ci = words[0].length, deleting = true;
+  const typeStep = () => {
+    if (!tw) return;
+    if (!state.motion) { tw.textContent = words[0]; typeTimer = setTimeout(typeStep, 600); return; }
+    const word = words[wi];
+    ci += deleting ? -1 : 1;
+    tw.textContent = word.slice(0, Math.max(0, ci));
+    let wait = deleting ? 34 : 62;
+    if (!deleting && ci >= word.length) { deleting = true; wait = 1700; }
+    if (deleting && ci <= 0) { deleting = false; wi = (wi + 1) % words.length; wait = 320; }
+    typeTimer = setTimeout(typeStep, wait);
+  };
+  typeTimer = setTimeout(typeStep, 1900);
+
+  /* Parallax orbs + scroll progress + active nav */
+  const orbs = $$("[data-parallax]");
+  const bar = $("#scroll-progress");
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const y = window.scrollY || 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (bar) bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0) + ")";
+      if (state.motion) orbs.forEach((o) => {
+        o.style.transform = "translate3d(0," + (y * Number(o.dataset.parallax || 0)).toFixed(1) + "px,0)";
+      });
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  if ("IntersectionObserver" in window) {
+    const navBtns = $$(".topnav [data-open-room]");
+    const nio = new IntersectionObserver((es) => es.forEach((en) => {
+      if (en.isIntersecting) navBtns.forEach((b) =>
+        b.classList.toggle("active", "room-" + b.dataset.openRoom === en.target.id));
+    }), { rootMargin: "-38% 0px -52% 0px" });
+    ROOMS.forEach((r) => { const s = $("#room-" + r); if (s) nio.observe(s); });
+  }
+
+  /* Mouse-follow glow (fine pointers only) */
+  const glow = $("#mouse-glow");
+  if (glow && window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+    window.addEventListener("pointermove", (e) => {
+      if (!state.motion) { glow.style.opacity = "0"; return; }
+      glow.style.opacity = "1";
+      glow.style.transform = "translate(" + (e.clientX - 260) + "px," + (e.clientY - 260) + "px)";
+    }, { passive: true });
+  }
 }
 
 /* ---------- Sharing ---------- */
@@ -904,8 +937,8 @@ function handlePhoto(file) {
 function init() {
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setMotion(!reduced, false);
-  if (reduced) setText($("#motion-note"), "Reduced motion is on in your system, so motion starts off. You can turn it on above.");
-  initHall();
+  if (reduced) setText($("#motion-note"), "Reduced motion is on in your system, so motion starts off. You can turn it on with the Motion button.");
+  initMotion();
 
   $$("[data-open-room]").forEach((btn) => btn.addEventListener("click", () => openRoomWithZoom(btn.dataset.openRoom, btn)));
   $$("[data-go-hall]").forEach((btn) => btn.addEventListener("click", () => showRoom(null)));

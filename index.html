@@ -8,12 +8,15 @@
   <link rel="stylesheet" href="styles.css">
   <script src="config.js"></script>
   <script src="app.js" defer></script>
+  <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
+  <div id="scroll-progress" aria-hidden="true"></div>
+  <div id="mouse-glow" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="topbar">
-    <button class="brand" type="button" data-go-hall aria-label="StudentBuilder-IN, back to hall">
+    <button class="brand" type="button" data-go-hall aria-label="StudentBuilder-IN, back to top">
       <span class="brand-mark" aria-hidden="true">S</span>
       <span>StudentBuilder-IN</span>
     </button>
@@ -27,65 +30,41 @@
   </header>
 
   <main id="main">
-    <!-- ============ MOTION HALL ============ -->
-    <section id="hall" class="hall" aria-labelledby="hall-title">
+    <!-- ============ HERO ============ -->
+    <section id="hall" class="hall hero" aria-labelledby="hall-title">
       <canvas id="particles" class="particles" aria-hidden="true"></canvas>
-      <div class="beams" aria-hidden="true"></div>
-      <div class="floor" aria-hidden="true"></div>
+      <div class="orb orb-a" data-parallax="0.25" aria-hidden="true"></div>
+      <div class="orb orb-b" data-parallax="-0.18" aria-hidden="true"></div>
+      <div class="orb orb-c" data-parallax="0.12" aria-hidden="true"></div>
+      <div class="grid-fade" aria-hidden="true"></div>
 
-      <div class="hall-copy">
-        <p class="eyebrow">A motion lobby for students</p>
-        <h1 id="hall-title">Choose a portal</h1>
-        <p class="hall-sub">Drag the hall, use Look left / right, or tap a portal. This is a motion-style web lobby — not headset VR.</p>
-      </div>
-
-      <div id="portal-stage" class="portal-stage" aria-label="Portals. Drag sideways to look around.">
-        <div id="portal-arc" class="portal-arc">
-          <button type="button" class="portal" data-open-room="profile" style="--i:-2">
-            <span class="portal-ring" aria-hidden="true"></span>
-            <span class="portal-kicker">Portal 1</span>
-            <span class="portal-name">Creator's Profile</span>
-            <span class="portal-desc">Who built and provides this website</span>
-          </button>
-          <button type="button" class="portal" data-open-room="sharing" style="--i:-1">
-            <span class="portal-ring" aria-hidden="true"></span>
-            <span class="portal-kicker">Portal 2</span>
-            <span class="portal-name">Temporary Document Sharing</span>
-            <span class="portal-desc">Share a note or file with an 8-character code</span>
-          </button>
-          <button type="button" class="portal portal-main" data-open-room="resume" style="--i:0">
-            <span class="portal-ring" aria-hidden="true"></span>
-            <span class="portal-kicker">Portal 3</span>
-            <span class="portal-name">Resume Builder</span>
-            <span class="portal-desc">Guest friendly, guided, honest templates</span>
-          </button>
-          <button type="button" class="portal" data-open-room="about" style="--i:1">
-            <span class="portal-ring" aria-hidden="true"></span>
-            <span class="portal-kicker">Portal 4</span>
-            <span class="portal-name">About</span>
-            <span class="portal-desc">Purpose, who it is for, how it works</span>
-          </button>
-          <button type="button" class="portal" data-open-room="rules" style="--i:2">
-            <span class="portal-ring" aria-hidden="true"></span>
-            <span class="portal-kicker">Portal 5</span>
-            <span class="portal-name">Rules</span>
-            <span class="portal-desc">Terms, limits, privacy, report &amp; appeal</span>
-          </button>
+      <div class="hall-copy hero-copy">
+        <p class="eyebrow reveal in-view">Built by a student, for students</p>
+        <h1 id="hall-title" class="hero-title"><span class="line">Share it.</span> <span class="line grad">Resume it.</span> <span class="line">Move forward.</span></h1>
+        <p class="type-line" aria-label="Temporary sharing, honest resumes, student tools"><span id="typewriter">Temporary document sharing</span><span class="caret" aria-hidden="true"></span></p>
+        <p class="hall-sub">Share a note or file with an 8-character code that expires by itself — and build an honest, ATS-readable resume as a guest. No heavy accounts. No permanent public links.</p>
+        <div class="hero-cta">
+          <button type="button" class="btn btn-primary btn-big" data-open-room="sharing">Start sharing →</button>
+          <button type="button" class="btn btn-big" data-open-room="resume">Build my resume</button>
         </div>
+        <div class="hero-stats" aria-label="Key limits">
+          <div class="stat"><strong><span data-count="100">0</span> MB</strong><span>max per file</span></div>
+          <div class="stat"><strong><span data-count="3">0</span> days</strong><span>max expiry</span></div>
+          <div class="stat"><strong><span data-count="20">0</span>/day</strong><span>resume checks</span></div>
+          <div class="stat"><strong><span data-count="8">0</span> chars</strong><span>share code</span></div>
+        </div>
+        <div class="hall-controls" aria-label="Motion controls">
+          <button type="button" id="motion-toggle" aria-pressed="true">Motion: On</button>
+        </div>
+        <p id="motion-note" class="motion-note" role="status"></p>
       </div>
-
-      <div class="hall-controls" aria-label="Hall controls">
-        <button type="button" id="look-left">← Look left</button>
-        <button type="button" id="look-right">Look right →</button>
-        <button type="button" id="motion-toggle" aria-pressed="true">Motion: On</button>
-        <button type="button" id="orientation-btn">Use device tilt</button>
-      </div>
-      <p id="motion-note" class="motion-note" role="status"></p>
+      <button type="button" class="scroll-hint" data-open-room="profile" aria-label="Scroll down to Creator's Profile"><span class="scroll-dot" aria-hidden="true"></span>Scroll</button>
     </section>
 
     <!-- ============ BOTTOM DASHBOARD ============ -->
     <section class="dashboard" aria-label="Dashboard">
-      <div class="dash-card">
+      <h2 class="section-kicker reveal">Your dashboard</h2>
+      <div class="dash-card reveal">
         <h2>Account</h2>
         <p id="auth-status">Checking sign-in…</p>
         <div class="row">
@@ -94,7 +73,7 @@
         </div>
         <p class="hint">Google sign-in is only for uploading and managing your own shares. Opening a code and building a resume need no login.</p>
       </div>
-      <div class="dash-card">
+      <div class="dash-card reveal">
         <h2>Service limits</h2>
         <p id="limits-status">Checking limits…</p>
         <ul class="limit-list">
@@ -104,7 +83,7 @@
         </ul>
         <p class="hint">At 80% we warn. At the 90% safe limit, new uploads or new resume checks close — existing downloads, the profile, and resume editing/downloading stay open.</p>
       </div>
-      <div class="dash-card">
+      <div class="dash-card reveal">
         <h2>Quick open</h2>
         <label for="dash-code">Share code (XXXX-XXXX)</label>
         <div class="row">
@@ -118,9 +97,9 @@
     <p id="global-status" class="global-status" role="status" aria-live="polite"></p>
 
     <!-- ============ CREATOR PROFILE (3 screens) ============ -->
-    <section id="room-profile" class="room" hidden aria-labelledby="profile-title">
+    <section id="room-profile" class="room reveal" aria-labelledby="profile-title">
       <div class="room-head">
-        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <button type="button" class="btn" data-go-hall>↑ Back to top</button>
         <div>
           <h2 id="profile-title">Creator's Profile</h2>
           <p class="room-sub">This is the personal profile of the website's creator/provider — the one person who built this site. It is not a profile of every visitor.</p>
@@ -160,9 +139,9 @@
     </section>
 
     <!-- ============ SHARING (3 screens) ============ -->
-    <section id="room-sharing" class="room" hidden aria-labelledby="sharing-title">
+    <section id="room-sharing" class="room reveal" aria-labelledby="sharing-title">
       <div class="room-head">
-        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <button type="button" class="btn" data-go-hall>↑ Back to top</button>
         <div>
           <h2 id="sharing-title">Temporary Document Sharing</h2>
           <p class="room-sub">Share a text note or one file (max 100 MB) with an 8-character code like <strong>ABCD-1234</strong>. It expires automatically — 30 minutes to 3 days. Max 5 active shares and 300 MB total active file storage per Google user.</p>
@@ -283,9 +262,9 @@
     </section>
 
     <!-- ============ RESUME (3 screens) ============ -->
-    <section id="room-resume" class="room" hidden aria-labelledby="resume-title">
+    <section id="room-resume" class="room reveal" aria-labelledby="resume-title">
       <div class="room-head">
-        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <button type="button" class="btn" data-go-hall>↑ Back to top</button>
         <div>
           <h2 id="resume-title">Resume Builder</h2>
           <p class="room-sub">Guest friendly — no login. Your resume data stays only in this browser session and is never sent to a server or AI. The optional photo is processed only in your browser. Checks are honest local heuristics; the server only counts how many checks are used (20 per day).</p>
@@ -412,9 +391,9 @@
     </section>
 
     <!-- ============ ABOUT (5 screens) ============ -->
-    <section id="room-about" class="room" hidden aria-labelledby="about-title">
+    <section id="room-about" class="room reveal" aria-labelledby="about-title">
       <div class="room-head">
-        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <button type="button" class="btn" data-go-hall>↑ Back to top</button>
         <div><h2 id="about-title">About</h2></div>
       </div>
       <div class="tabs" role="tablist" aria-label="About screens">
@@ -456,9 +435,9 @@
     </section>
 
     <!-- ============ RULES (5 screens) ============ -->
-    <section id="room-rules" class="room" hidden aria-labelledby="rules-title">
+    <section id="room-rules" class="room reveal" aria-labelledby="rules-title">
       <div class="room-head">
-        <button type="button" class="btn" data-go-hall>← Back to hall</button>
+        <button type="button" class="btn" data-go-hall>↑ Back to top</button>
         <div><h2 id="rules-title">Rules</h2></div>
       </div>
       <div class="tabs" role="tablist" aria-label="Rules screens">
@@ -533,7 +512,7 @@
     <div class="row">
       <button type="button" data-open-room="about">About</button>
       <button type="button" data-open-room="rules">Rules</button>
-      <button type="button" data-go-hall>Back to hall</button>
+      <button type="button" data-go-hall>Back to top</button>
     </div>
   </footer>
 </body>
