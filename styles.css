@@ -185,7 +185,7 @@ body.motion-on .avatar{animation:gradShift 6s ease-in-out infinite alternate,flo
 .footer{position:relative;z-index:1;text-align:center;color:var(--muted);padding:2.6rem 1rem 3.4rem;border-top:1px solid var(--line)}
 .footer .row{justify-content:center}
 
-@media (max-width:900px){
+@media (max-width:930px){
   .topbar{gap:.4rem;padding:0 .6rem;flex-wrap:wrap;height:auto;min-height:var(--nav-h);overflow:visible}
   .menu-toggle{display:grid}
   .topnav{display:none;flex:1 1 100%;flex-direction:column;gap:0;margin:0;overflow:visible;padding-bottom:.6rem}

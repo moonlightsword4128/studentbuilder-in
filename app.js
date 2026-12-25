@@ -1045,7 +1045,7 @@ function init() {
   document.addEventListener("click", (e) => {
     if (topnav.classList.contains("open") && !e.target.closest(".topbar")) setMenu(false);
   });
-  window.addEventListener("resize", () => { if (window.innerWidth > 900) setMenu(false); });
+  window.addEventListener("resize", () => { if (window.innerWidth > 930) setMenu(false); });
 
   /* Close the menu first and let layout settle before scrolling, otherwise
      the collapsing menu (hundreds of px) makes smooth scroll overshoot. */
