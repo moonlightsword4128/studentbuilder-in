@@ -6,6 +6,7 @@
   <meta name="description" content="StudentBuilder-IN: creator profile, temporary document sharing, and a guest resume builder for students.">
   <title>StudentBuilder-IN</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js"></script>
   <script src="app.js" defer></script>
@@ -19,7 +20,7 @@
   <header class="topbar">
     <button class="brand" type="button" data-go-hall aria-label="StudentBuilder-IN, back to top">
       <span class="brand-mark" aria-hidden="true">S</span>
-      <span>StudentBuilder-IN</span>
+      <span class="brand-name">StudentBuilder-IN</span>
     </button>
     <nav class="topnav" aria-label="Main options">
       <button type="button" data-open-room="profile">Creator's Profile</button>
@@ -192,8 +193,8 @@
               <button type="button" class="chip" data-expiry-preset="172800">2 days</button>
               <button type="button" class="chip" data-expiry-preset="259200">3 days</button>
             </div>
+            <p class="custom-expiry-label">Or custom:</p>
             <div class="custom-expiry">
-              <span>Or custom:</span>
               <label>Days <input id="exp-d" type="number" min="0" max="3" value="0" inputmode="numeric"></label>
               <label>Hours <input id="exp-h" type="number" min="0" max="72" value="1" inputmode="numeric"></label>
               <label>Minutes <input id="exp-m" type="number" min="0" max="4320" value="0" inputmode="numeric"></label>

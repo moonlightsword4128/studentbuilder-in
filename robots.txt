@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://moonlightsword4128.github.io/studentbuilder-in/sitemap.xml
