@@ -7,6 +7,7 @@
   --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 14px)}
 body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,#1b2450 0%,transparent 55%),radial-gradient(900px 600px at -10% 30%,#0d2f3f 0%,transparent 55%),linear-gradient(180deg,var(--bg) 0%,var(--bg2) 45%,var(--bg) 100%);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
 ::selection{background:var(--accent2);color:#fff}
