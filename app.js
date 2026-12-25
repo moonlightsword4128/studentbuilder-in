@@ -1,4 +1,8 @@
 "use strict";
+/* Frame-busting: GitHub Pages cannot send X-Frame-Options, so refuse framing. */
+try {
+  if (window.top !== window.self) window.top.location.href = window.self.location.href;
+} catch (e) { document.documentElement.style.display = "none"; }
 /* StudentBuilder-IN frontend. Vanilla JS, no external assets.
    Resume data never leaves the browser; only a random counter token is stored. */
 
@@ -22,7 +26,8 @@ const state = {
   resumeTemplate: "classic",
   resumeStage: "student",
   resumePhotoDataUrl: null,
-  firstIssueField: null
+  firstIssueField: null,
+  authNotice: null
 };
 
 function setText(el, text) { if (el) el.textContent = text == null ? "" : String(text); }
@@ -70,15 +75,43 @@ function bindCodeInput(input) {
 
 /* ---------- Session token (cookie fallback) ---------- */
 const SESSION_TOKEN_KEY = "sb_session_token";
-function sessionToken() { try { return localStorage.getItem(SESSION_TOKEN_KEY) || ""; } catch (e) { return ""; } }
-function setSessionToken(t) { try { if (t) localStorage.setItem(SESSION_TOKEN_KEY, t); else localStorage.removeItem(SESSION_TOKEN_KEY); } catch (e) {} }
-function captureAuthFragment() {
+function validTokenFormat(t) { return /^[A-Za-z0-9_-]{32,128}$/.test(String(t || "")); }
+function sessionToken() {
+  try {
+    const t = localStorage.getItem(SESSION_TOKEN_KEY) || "";
+    if (t && !validTokenFormat(t)) { localStorage.removeItem(SESSION_TOKEN_KEY); return ""; }
+    return t;
+  } catch (e) { return ""; }
+}
+function setSessionToken(t) {
+  try {
+    if (t && validTokenFormat(t)) localStorage.setItem(SESSION_TOKEN_KEY, t);
+    else localStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch (e) {}
+}
+/* Sign-in returns a one-time code in the fragment, never the session token.
+   Exchange it via POST, store the returned token, strip the URL. A raw
+   #token= fragment is ignored (not stored) and stripped. */
+async function captureAuthFragment() {
   if (!window.location.hash) return;
   const params = new URLSearchParams(window.location.hash.slice(1));
-  const token = params.get("token");
-  if (token) setSessionToken(token);
-  if (params.has("token") || params.get("auth") === "success") {
+  const code = params.get("code");
+  const isAuthReturn = params.get("auth") === "success";
+  if (params.has("token") || params.has("code") || isAuthReturn) {
     history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  if (!isAuthReturn || !code || !validTokenFormat(code)) return;
+  try {
+    const res = await fetch(API_BASE + "/api/auth/exchange", {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code })
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data && validTokenFormat(data.token)) setSessionToken(data.token);
+    else state.authNotice = "Sign-in could not finish. Please sign in again.";
+  } catch (e) {
+    state.authNotice = "Sign-in could not finish. Please sign in again.";
   }
 }
 
@@ -168,6 +201,8 @@ function renderAuth() {
   const status = $("#auth-status");
   if (state.authenticated) {
     setText(status, "Signed in" + (state.displayName ? " as " + state.displayName : "") + ". You can upload and manage your shares.");
+  } else if (state.authNotice) {
+    setText(status, state.authNotice);
   } else if (status && !/unavailable/i.test(status.textContent)) {
     setText(status, "Not signed in. Sign in only to upload or manage shares.");
   }
@@ -979,7 +1014,7 @@ function handlePhoto(file) {
 
 /* ---------- Init ---------- */
 function init() {
-  captureAuthFragment();
+  const authReady = captureAuthFragment();
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setMotion(!reduced, false);
   if (reduced) setText($("#motion-note"), "Reduced motion is on in your system, so motion starts off. You can turn it on with the Motion button.");
@@ -1100,7 +1135,7 @@ function init() {
 
   renderTemplates();
   renderResumePreview();
-  loadAuth();
+  authReady.then(loadAuth);
   loadLimits();
 
   const hash = window.location.hash.replace("#", "");
