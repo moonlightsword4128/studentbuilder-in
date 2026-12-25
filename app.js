@@ -68,6 +68,20 @@ function bindCodeInput(input) {
   });
 }
 
+/* ---------- Session token (cookie fallback) ---------- */
+const SESSION_TOKEN_KEY = "sb_session_token";
+function sessionToken() { try { return localStorage.getItem(SESSION_TOKEN_KEY) || ""; } catch (e) { return ""; } }
+function setSessionToken(t) { try { if (t) localStorage.setItem(SESSION_TOKEN_KEY, t); else localStorage.removeItem(SESSION_TOKEN_KEY); } catch (e) {} }
+function captureAuthFragment() {
+  if (!window.location.hash) return;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get("token");
+  if (token) setSessionToken(token);
+  if (params.has("token") || params.get("auth") === "success") {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+}
+
 /* ---------- API ---------- */
 async function apiFetch(path, options) {
   const opts = Object.assign({ credentials: "include", headers: {} }, options || {});
@@ -75,6 +89,8 @@ async function apiFetch(path, options) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(opts.body);
   }
+  const bearer = sessionToken();
+  if (bearer) opts.headers["Authorization"] = "Bearer " + bearer;
   if (opts.method && opts.method !== "GET" && state.csrfToken) {
     opts.headers["X-CSRF-Token"] = state.csrfToken;
   }
@@ -103,7 +119,34 @@ function returnToUrl() {
   if (origin && origin.indexOf("REPLACE") === -1) return origin.replace(/\/+$/, "") + window.location.pathname;
   return window.location.href.split("#")[0];
 }
+function saveUploadDraft() {
+  try {
+    const file = $("#share-file") && $("#share-file").files[0];
+    sessionStorage.setItem("sb_upload_draft", JSON.stringify({
+      kind: shareKind(), title: $("#share-title").value, text: $("#share-text").value,
+      expD: $("#exp-d").value, expH: $("#exp-h").value, expM: $("#exp-m").value, expS: $("#exp-s").value,
+      fileName: file ? file.name : ""
+    }));
+  } catch (e) {}
+}
+function restoreUploadDraft() {
+  let draft = null;
+  try { draft = JSON.parse(sessionStorage.getItem("sb_upload_draft") || "null"); } catch (e) {}
+  if (!draft) return;
+  try { sessionStorage.removeItem("sb_upload_draft"); } catch (e) {}
+  const radio = document.querySelector('input[name="share-kind"][value="' + draft.kind + '"]');
+  if (radio) { radio.checked = true; syncShareKind(); }
+  if (draft.title) $("#share-title").value = draft.title;
+  if (draft.text) $("#share-text").value = draft.text;
+  $("#exp-d").value = draft.expD || 0; $("#exp-h").value = draft.expH || 0;
+  $("#exp-m").value = draft.expM || 0; $("#exp-s").value = draft.expS || 0;
+  updateExpiryPreview();
+  if (draft.title || draft.text || draft.fileName) setText($("#upload-status"), draft.fileName
+    ? "Your draft was restored. Please select the file again (" + draft.fileName + ") — files cannot be kept across sign-in."
+    : "Your draft was restored after sign-in.");
+}
 function startLogin() {
+  saveUploadDraft();
   window.location.href = API_BASE + "/api/auth/google/start?return_to=" + encodeURIComponent(returnToUrl());
 }
 
@@ -111,6 +154,7 @@ async function loadAuth() {
   try {
     const data = await apiFetch("/api/auth/me");
     state.authenticated = !!data.authenticated;
+    if (!state.authenticated && sessionToken()) setSessionToken("");
     state.csrfToken = data.csrfToken || null;
     state.displayName = data.user && data.user.displayName ? data.user.displayName : null;
   } catch (e) {
@@ -557,7 +601,7 @@ async function handleOpen(e) {
 
 async function loadMine() {
   const status = $("#mine-status"), list = $("#mine-list");
-  if (!state.authenticated) { list.replaceChildren(); setText($("#mine-summary"), ""); return; }
+  if (!state.authenticated) { list.replaceChildren(); setText($("#mine-summary"), ""); setText(status, "Sign in with Google to see and refresh your uploads."); return; }
   setText(status, "Loading your uploads…");
   try {
     const data = await apiFetch("/api/shares/mine");
@@ -935,6 +979,7 @@ function handlePhoto(file) {
 
 /* ---------- Init ---------- */
 function init() {
+  captureAuthFragment();
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setMotion(!reduced, false);
   if (reduced) setText($("#motion-note"), "Reduced motion is on in your system, so motion starts off. You can turn it on with the Motion button.");
@@ -946,6 +991,7 @@ function init() {
   $("#login-btn").addEventListener("click", startLogin);
   $("#logout-btn").addEventListener("click", async () => {
     try { await apiFetch("/api/auth/logout", { method: "POST", body: {} }); } catch (e) { /* still clear locally */ }
+    setSessionToken("");
     state.authenticated = false; state.csrfToken = null; state.displayName = null;
     setText($("#auth-status"), "Signed out. Opening codes and the resume builder still work without login.");
     renderAuth(); loadMine();
@@ -981,6 +1027,7 @@ function init() {
   $$("[data-expiry-preset]").forEach((b) => b.addEventListener("click", () => setExpiryInputs(Number(b.dataset.expiryPreset))));
   ["exp-d", "exp-h", "exp-m", "exp-s"].forEach((id) => document.getElementById(id).addEventListener("input", updateExpiryPreview));
   updateExpiryPreview();
+  restoreUploadDraft();
   $("#share-file").addEventListener("change", () => {
     const file = $("#share-file").files[0];
     if (!file) { setText($("#share-file-info"), ""); return; }
