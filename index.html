@@ -4,6 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="StudentBuilder-IN: creator profile, temporary document sharing, and a guest resume builder for students.">
+  <link rel="canonical" href="https://moonlightsword4128.github.io/studentbuilder-in/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StudentBuilder-IN">
+  <meta property="og:title" content="StudentBuilder-IN">
+  <meta property="og:description" content="Temporary document sharing that expires by itself, and an honest guest resume builder for students.">
+  <meta property="og:url" content="https://moonlightsword4128.github.io/studentbuilder-in/">
+  <meta property="og:image" content="https://moonlightsword4128.github.io/studentbuilder-in/favicon.svg">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="StudentBuilder-IN">
+  <meta name="twitter:description" content="Temporary document sharing that expires by itself, and an honest guest resume builder for students.">
+  <meta name="twitter:image" content="https://moonlightsword4128.github.io/studentbuilder-in/favicon.svg">
   <title>StudentBuilder-IN</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -71,7 +82,7 @@
       <h2 class="section-kicker reveal">Your dashboard</h2>
       <div class="dash-card reveal">
         <h2>Account</h2>
-        <p id="auth-status">Checking sign-in…</p>
+        <p id="auth-status" role="status" aria-live="polite">Checking sign-in…</p>
         <div class="row">
           <button type="button" id="login-btn" class="btn btn-primary">Sign in with Google</button>
           <button type="button" id="logout-btn" class="btn" hidden>Sign out</button>
@@ -80,7 +91,7 @@
       </div>
       <div class="dash-card reveal">
         <h2>Service limits</h2>
-        <p id="limits-status">Checking limits…</p>
+        <p id="limits-status" role="status" aria-live="polite">Checking limits…</p>
         <ul class="limit-list">
           <li>Sharing: <span id="limit-sharing">—</span></li>
           <li>Resume checks: <span id="limit-resume">—</span></li>

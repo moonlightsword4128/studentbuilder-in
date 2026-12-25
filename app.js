@@ -27,7 +27,8 @@ const state = {
   resumeStage: "student",
   resumePhotoDataUrl: null,
   firstIssueField: null,
-  authNotice: null
+  authNotice: null,
+  pendingDraft: null
 };
 
 function setText(el, text) { if (el) el.textContent = text == null ? "" : String(text); }
@@ -174,9 +175,17 @@ function restoreUploadDraft() {
   $("#exp-d").value = draft.expD || 0; $("#exp-h").value = draft.expH || 0;
   $("#exp-m").value = draft.expM || 0; $("#exp-s").value = draft.expS || 0;
   updateExpiryPreview();
-  if (draft.title || draft.text || draft.fileName) setText($("#upload-status"), draft.fileName
-    ? "Your draft was restored. Please select the file again (" + draft.fileName + ") — files cannot be kept across sign-in."
-    : "Your draft was restored after sign-in.");
+  if (draft.title || draft.text || draft.fileName) state.pendingDraft = draft;
+}
+function showDraftRestoredMessage() {
+  const draft = state.pendingDraft;
+  if (!draft) return;
+  state.pendingDraft = null;
+  const fileNote = draft.fileName
+    ? " Please select the file again (" + draft.fileName + ") — files cannot be kept across sign-in." : "";
+  setText($("#upload-status"), state.authenticated
+    ? "Your draft was restored after sign-in." + fileNote
+    : "Your draft is still here. Sign in to create the share code." + fileNote);
 }
 function startLogin() {
   saveUploadDraft();
@@ -196,6 +205,7 @@ async function loadAuth() {
     setText($("#auth-status"), "Sign-in status unavailable right now. Opening codes and the resume builder still work without login.");
   }
   renderAuth();
+  showDraftRestoredMessage();
 }
 function renderAuth() {
   const status = $("#auth-status");
@@ -443,10 +453,11 @@ function validateFile(file) {
   if (file.size > MAX_UPLOAD) return "This file is " + formatBytes(file.size) + ". The limit is 100 MB per file for everyone.";
   if (file.size === 0) return "This file is empty (0 bytes). Choose a file with content.";
   const ext = fileExt(file.name);
-  if (ext && BLOCKED_EXTS.has(ext)) {
+  if (!ext) return "This file has no extension, so its type cannot be checked. Rename it with its real extension (for example .pdf or .jpg) or choose another file.";
+  if (BLOCKED_EXTS.has(ext)) {
     return "Blocked file type (." + ext + "). Executable, script, installer, and active-web files cannot be shared. Allowed: documents, images, audio, video, text, data, and ZIP.";
   }
-  if (ext && !ALLOWED_EXTS.has(ext)) {
+  if (!ALLOWED_EXTS.has(ext)) {
     return "This file type (." + ext + ") is not in the allowed list. Allowed: common documents, images, audio, video, text, data files, and ZIP.";
   }
   return "";
@@ -1034,10 +1045,18 @@ function init() {
   document.addEventListener("click", (e) => {
     if (topnav.classList.contains("open") && !e.target.closest(".topbar")) setMenu(false);
   });
-  window.addEventListener("resize", () => { if (window.innerWidth > 640) setMenu(false); });
+  window.addEventListener("resize", () => { if (window.innerWidth > 900) setMenu(false); });
 
-  $$("[data-open-room]").forEach((btn) => btn.addEventListener("click", () => openRoomWithZoom(btn.dataset.openRoom, btn)));
-  $$("[data-go-hall]").forEach((btn) => btn.addEventListener("click", () => showRoom(null)));
+  /* Close the menu first and let layout settle before scrolling, otherwise
+     the collapsing menu (hundreds of px) makes smooth scroll overshoot. */
+  const navigate = (fn) => {
+    if (topnav.classList.contains("open")) {
+      setMenu(false);
+      requestAnimationFrame(() => requestAnimationFrame(fn));
+    } else fn();
+  };
+  $$("[data-open-room]").forEach((btn) => btn.addEventListener("click", () => navigate(() => openRoomWithZoom(btn.dataset.openRoom, btn))));
+  $$("[data-go-hall]").forEach((btn) => btn.addEventListener("click", () => navigate(() => showRoom(null))));
   $$("[data-login]").forEach((btn) => btn.addEventListener("click", startLogin));
   $("#login-btn").addEventListener("click", startLogin);
   $("#logout-btn").addEventListener("click", async () => {
