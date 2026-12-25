@@ -985,6 +985,22 @@ function init() {
   if (reduced) setText($("#motion-note"), "Reduced motion is on in your system, so motion starts off. You can turn it on with the Motion button.");
   initMotion();
 
+  const menuToggle = $("#menu-toggle"), topnav = $("#topnav");
+  const setMenu = (open) => {
+    topnav.classList.toggle("open", open);
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  menuToggle.addEventListener("click", () => setMenu(!topnav.classList.contains("open")));
+  topnav.addEventListener("click", (e) => { if (e.target.closest("button")) setMenu(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && topnav.classList.contains("open")) { setMenu(false); menuToggle.focus(); }
+  });
+  document.addEventListener("click", (e) => {
+    if (topnav.classList.contains("open") && !e.target.closest(".topbar")) setMenu(false);
+  });
+  window.addEventListener("resize", () => { if (window.innerWidth > 640) setMenu(false); });
+
   $$("[data-open-room]").forEach((btn) => btn.addEventListener("click", () => openRoomWithZoom(btn.dataset.openRoom, btn)));
   $$("[data-go-hall]").forEach((btn) => btn.addEventListener("click", () => showRoom(null)));
   $$("[data-login]").forEach((btn) => btn.addEventListener("click", startLogin));

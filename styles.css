@@ -30,6 +30,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topnav button::after{content:"";position:absolute;left:.7rem;right:.7rem;bottom:.28rem;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transform-origin:0 50%;transition:transform .38s var(--ease)}
 .topnav button:hover,.topnav button.active{color:var(--text)}
 .topnav button:hover::after,.topnav button.active::after{transform:scaleX(1)}
+.menu-toggle{display:none;margin-left:auto;width:44px;height:44px;place-content:center;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;cursor:pointer;padding:0}
+.menu-toggle span{display:block;width:20px;height:2px;border-radius:2px;background:var(--text);transition:transform .3s var(--ease),opacity .3s}
+.menu-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 
 main{position:relative;z-index:1}
 section{max-width:1080px;margin:0 auto;padding:clamp(2.6rem,7vw,5rem) clamp(1rem,4vw,2rem)}
@@ -181,12 +186,14 @@ body.motion-on .avatar{animation:gradShift 6s ease-in-out infinite alternate,flo
 
 @media (max-width:640px){
   .hero-stats{grid-template-columns:repeat(2,1fr)}
-  .topbar{gap:.4rem;padding:0 .6rem}
-  .topnav button{padding:.55rem .45rem;font-size:.88rem}
+  .topbar{gap:.4rem;padding:0 .6rem;flex-wrap:wrap;height:auto;min-height:var(--nav-h);overflow:visible}
+  .menu-toggle{display:grid}
+  .topnav{display:none;flex:1 1 100%;flex-direction:column;gap:0;margin:0;overflow:visible;padding-bottom:.6rem}
+  .topnav.open{display:flex}
+  .topnav button{width:100%;text-align:left;padding:.85rem .6rem;font-size:1rem;white-space:normal;border-top:1px solid var(--line)}
+  .topnav button::after{left:.6rem;right:auto;width:44px;bottom:.45rem}
   .custom-expiry{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .brand-name{display:none}
-  .brand{gap:0}
-  .topbar{gap:.3rem}
+  .brand-name{font-size:.95rem}
   .room-head .btn{order:2}
   .row{flex-wrap:wrap}
   .row input{flex:1 1 180px}
