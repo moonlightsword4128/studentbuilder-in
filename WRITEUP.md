@@ -26,6 +26,12 @@ After connecting the backend, the live site was tested like a real user — phon
 8. **No favicon, no custom 404 page.** Fix: both added, matching the site design.
 9. **No robots.txt or sitemap.xml.** Fix: both added so search engines can index the site correctly.
 
+## Security pass
+
+A later security review claimed the Google sign-in `return_to` parameter was an open redirect that could send a session token to an attacker's site. Checking the code showed that was not true: `return_to` was already allowlisted to the site's own origins, checked both when sign-in starts and again in the callback, so a foreign value silently fell back to the default origin. Tests now prove evil, `javascript:` and protocol-relative values cannot redirect elsewhere, and a foreign `return_to` is rejected visibly with `400 invalid_return_to` before Google is involved.
+
+The same pass hardened the session flow: sign-in now returns a 120-second single-use exchange code instead of a token in the URL, the API sends HSTS and redirects HTTP to HTTPS, malformed JSON returns 400 instead of 500, and the page cannot be framed by another site. One known tradeoff remains: because the session token is kept in the browser, a future XSS bug could read it. That is why the site renders all user content as text, never as HTML, and why removing the token from the URL mattered.
+
 ## What I learned
 
 - A working login is not the same as a working session. Checking the database (1 user, 5 sessions) proved the login worked and pointed at the cookie.
